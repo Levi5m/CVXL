@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Macho Menu</title>
+<style>
+  :root { 
+    --bg: rgba(0,0,0,0.85);
+    --accent: #2E42FF;
+    --hover: #2E42FF;
+    --border: rgba(46, 66, 255, 0.3);
+    --sidebar: #2E42FF;
+  }
+  body { 
+    margin:0; 
+    background:transparent; 
+    font-family:'Segoe UI',Tahoma,sans-serif; 
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    overflow: hidden;
+  }
+  .menu-wrapper { 
+    display:flex; 
+    align-items:center;
+    justify-content: flex-start;
+    height: 100vh;
+    gap:6px;
+    padding-left: 30px;
+    position: relative;
+  }
+  .sidebar {
+    width:8px;
+    background:#111;
+    border-radius:0px;
+    box-shadow:inset 0 0 3px #000;
+    height: 200px;
+    max-height: 400px;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .sidebar-thumb {
+    position: absolute;
+    width: 100%;
+    height: 40px;
+    background: var(--sidebar);
+    border-radius: 0px;
+    top: 0;
+    transition: top 0.2s ease;
+  }
+  .menu-container { 
+    width:375px; 
+    background:var(--bg);
+    border-radius:0px; 
+    box-shadow:0 8px 32px rgba(0,0,0,0.8); 
+    overflow:visible;
+    border: 1px solid rgba(46, 66, 255, 0.2);
+    display: flex;
+    flex-direction: column;
+    max-height: 520px;
+    position: relative;
+  }
+  .header-image { 
+    width:100%;
+    height:90px; 
+    object-fit:cover; 
+    display:block;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    flex-shrink: 0;
+  }
+  .menu-header { 
+    background:#000;
+    color:#fff; 
+    font-size:12px; 
+    padding:8px 16px;
+    font-weight:600; 
+    text-align:left;
+    letter-spacing:0.5px;
+    border-bottom: none;
+    flex-shrink: 0;
+  }
+  .menu-section { 
+    display:none; 
+    padding:0px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    flex: 1;
+  }
+  .menu-section.active { 
+    display:flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  #players-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .menu-section::-webkit-scrollbar {
+    width: 0px;
+    display: none;
+  }
+  .menu-item { 
+    padding:5px 16px;
+    margin:0;
+    color:#fff; 
+    font-size:11px;
+    font-weight:600; 
+    display:flex; 
+    justify-content:space-between; 
+    align-items:center; 
+    user-select:none; 
+    cursor:pointer;
+    border-radius:0px;
+    transition: all 0.2s ease;
+    background:transparent;
+    min-height: 20px;
+  }
+  .menu-item:hover {
+    background:rgba(46, 66, 255, 0.15);
+    box-shadow:inset 0 0 0 1px rgba(46, 66, 255, 0.4);
+  }
+  .menu-item.selected { 
+    background:rgba(46, 66, 255, 0.2);
+    box-shadow:inset 0 0 0 1px rgba(46, 66, 255, 0.6);
+  }
+  .menu-item .arrow {
+    color: rgba(255,255,255,0.6);
+    font-size:14px;
+  }
+  .submenu-header { 
+    font-weight:600; 
+    padding:5px 16px;
+    margin:0;
+    color:#fff; 
+    cursor:pointer;
+    font-size:11px;
+    transition: all 0.2s ease;
+    border-radius:0px;
+    min-height: 20px;
+  }
+  .submenu-header:hover {
+    background:rgba(46, 66, 255, 0.15);
+    box-shadow:inset 0 0 0 1px rgba(46, 66, 255, 0.4);
+  }
+  .pill { 
+    display:flex; 
+    align-items:center; 
+    justify-content: flex-start;
+    gap:0; 
+    padding:0px; 
+    border-radius:10px;
+    background:rgba(0,0,0,0.9);
+    border: none;
+    width: 32px;
+    height: 16px;
+    position: relative;
+    transition: background 0.3s ease;
+    cursor: pointer;
+  }
+  .pill.on {
+    background:rgba(0,0,0,0.9);
+  }
+  .toggle-circle { 
+    width:12px;
+    height:12px;
+    border-radius:50%; 
+    background:rgba(255,255,255,0.95);
+    border:none;
+    position: absolute;
+    left: 2px;
+    transition: all 0.3s ease;
+  }
+  .pill.on .toggle-circle { 
+    background:#2E42FF;
+    box-shadow:none;
+    left: 18px;
+  }
+  .pill-label {
+    display: none;
+  }
+  .menu-footer { 
+    background:#000;
+    color:#888; 
+    font-size:10px;
+    padding:8px 16px;
+    display:flex; 
+    justify-content:space-between; 
+    align-items:center;
+    border-top: none;
+    flex-shrink: 0;
+  }
+  .menu-footer .version {
+    font-weight:600;
+    color:#aaa;
+  }
+  #player-header {
+    color:#fff; 
+    font-weight:500; 
+    margin:0;
+    padding:4px 16px;
+    border-bottom:1px solid rgba(255,255,255,0.1);
+    font-size:12px;
+  }
+  .weapon-controls {
+    font-size: 9px;
+    color: rgba(255,255,255,0.6);
+    margin-left: 6px;
+    white-space: nowrap;
+  }
+
+  /* Floating header - tiny bit higher */
+  .floating-header {
+    position: absolute;
+    top: -105px; /* Tiny bit higher */
+    left: 0;
+    width: 375px;
+    z-index: 20;
+  }
+
+  /* Floating footer */
+  .floating-footer {
+    position: absolute;
+    bottom: -35px; 
+    left: 0;
+    width: 375px;
+    z-index: 20;
+  }
+</style>
+</head>
+<body>
+<div class="menu-wrapper">
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-thumb" id="sidebar-thumb"></div>
+  </div>
+  
+  <div class="menu-container" id="menu" style="display:block;">
+    <!-- Floating Header - tiny bit higher -->
+    <div class="floating-header">
+      <img class="header-image" src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExaXlxdXl0cHNnY29jeW1vNzUzb200M25yeG82em0zbTd2c2t4aWxpeiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/xA1wn6UBF0bNngIczk/giphy.gif" onerror="this.style.background='linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)';this.src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'">
+      <div class="menu-header" id="menu-header">Main Menu</div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="menu-section active" id="main-menu">
+      <div class="menu-item" data-id="self" data-submenu="self-menu">Self <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="misc" data-submenu="misc-menu">Misc <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="teleport" data-submenu="teleport-menu">Teleport <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="players" data-submenu="players-menu">Players <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="weapons" data-submenu="weapons-menu">Weapons <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="vehicle" data-submenu="vehicle-menu">Vehicle <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="events" data-submenu="events-menu">Events <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="emotes" data-submenu="emotes-menu">Emotes <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="settings" data-submenu="settings-menu">Settings <span class="arrow">›</span></div>
+    </div>
+
+    <!-- SELF -->
+    <div class="menu-section" id="self-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div class="menu-item" data-id="revive_native">Native Revive</div>
+      <div class="menu-item" data-id="revive_script">Script Revive</div>
+      <div class="menu-item" data-id="heal">Heal</div>
+      <div class="menu-item" data-id="clean">Clean</div>
+      <div class="menu-item" data-id="randomize_outfit">Randomize Outfit</div>
+      <div class="menu-item" data-id="invisible">Invisibility
+        <div class="pill" id="invis-pill"><div id="invis-dot" class="toggle-circle"></div></div>
+      </div>
+      <div class="menu-item" data-id="noclip">No Clip
+        <div class="pill" id="noclip-pill"><div id="noclip-dot" class="toggle-circle"></div></div>
+      </div>
+      <div class="menu-item" data-id="godmode">Godmode
+        <div class="pill" id="godmode-pill"><div id="godmode-dot" class="toggle-circle"></div></div>
+      </div>
+      <div class="menu-item" data-id="fastrun">Fast Run
+        <div class="pill" id="fastrun-pill"><div id="fastrun-dot" class="toggle-circle"></div></div>
+      </div>
+      <div class="menu-item" data-id="superjump">Super Jump
+        <div class="pill" id="superjump-pill"><div id="superjump-dot" class="toggle-circle"></div></div>
+      </div>
+      <div class="menu-item" data-id="maxstamina">Max Stamina
+        <div class="pill" id="maxstamina-pill"><div id="maxstamina-dot" class="toggle-circle"></div></div>
+      </div>
+      <div class="menu-item" data-id="noragdoll">No Ragdoll
+        <div class="pill" id="noragdoll-pill"><div id="noragdoll-dot" class="toggle-circle"></div></div>
+      </div>
+    </div>
+
+    <!-- MISC -->
+    <div class="menu-section" id="misc-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div class="menu-item" data-id="accheck">Anti Cheat Checker</div>
+      <div class="menu-item" data-id="tazeall">Taze All
+        <div class="pill" id="tazeall-pill"><div id="tazeall-dot" class="toggle-circle"></div></div>
+      </div>
+      <div class="menu-item" data-id="txids">Toggle IDs
+        <div class="pill" id="txids-pill"><div id="txids-dot" class="toggle-circle"></div></div>
+      </div>
+    </div>
+
+    <!-- TELEPORT -->
+    <div class="menu-section" id="teleport-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div class="menu-item" data-id="tp_waypoint">Teleport to Waypoint</div>
+      <div class="menu-item" data-id="tp_legion">Teleport to Legion Square</div>
+      <div class="menu-item" data-id="tp_grove">Teleport to Grove Street</div>
+      <div class="menu-item" data-id="tp_mazebank">Teleport to Maze Bank Roof</div>
+      <div class="menu-item" data-id="tp_sandy">Teleport to Sandy Shores</div>
+      <div class="menu-item" data-id="tp_airport">Teleport to Airport</div>
+      <div class="menu-item" data-id="tp_chiliad">Teleport to Mount Chiliad</div>
+    </div>
+
+    <!-- PLAYERS -->
+    <div class="menu-section" id="players-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div id="players-list"></div>
+    </div>
+
+    <!-- WEAPONS -->
+    <div class="menu-section" id="weapons-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div id="weapons-list"></div>
+    </div>
+
+    <!-- PLAYER SUBMENU -->
+    <div class="menu-section" id="player-submenu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div id="player-header"></div>
+      <div class="menu-item" data-id="spectate">Spectate Player
+        <div class="pill" id="spectate-pill"><div id="spectate-dot" class="toggle-circle"></div></div>
+      </div>
+      <div class="menu-item" data-id="teleport">Teleport To Player</div>
+      <div class="menu-item" data-id="clone">Clone Player Outfit</div>
+    </div>
+
+    <!-- VEHICLE -->
+    <div class="menu-section" id="vehicle-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div class="menu-item" data-id="vehicle_placeholder">Vehicle Options Coming Soon...</div>
+    </div>
+
+    <!-- EVENTS -->
+    <div class="menu-section" id="events-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div class="menu-item" data-id="events_placeholder">Events Coming Soon...</div>
+    </div>
+
+    <!-- EMOTES -->
+    <div class="menu-section" id="emotes-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div class="menu-item" data-id="emotes_placeholder">Emotes Coming Soon...</div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="menu-section" id="settings-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div class="menu-item" data-id="settings_placeholder">Settings Coming Soon...</div>
+    </div>
+
+    <!-- Floating Footer -->
+    <div class="floating-footer">
+      <div class="menu-footer"><span class="version">XL.lua - beta</span> <span id="menu-counter">1/9</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  let currentMenu="main-menu";
+  window.currentPlayerId = null;
+
+  function updateSidebarHeight(){
+    const menuSection = document.getElementById(currentMenu);
+    if(!menuSection) return;
+    
+    const items = document.querySelectorAll(`#${currentMenu} .menu-item[data-id], #${currentMenu} .submenu-header[data-back]`);
+    const visibleItems = Array.from(items).filter(item => {
+      return item.offsetParent !== null;
+    });
+    
+    const sidebar = document.getElementById("sidebar");
+    const sidebarThumb = document.getElementById("sidebar-thumb");
+    const menuContainer = document.getElementById("menu");
+    
+    if(visibleItems.length > 0 && sidebar && menuContainer){
+      const firstItem = visibleItems[0];
+      const menuRect = menuContainer.getBoundingClientRect();
+      const firstRect = firstItem.getBoundingClientRect();
+      
+      // Calculate offset but keep it within screen bounds
+      let offsetFromTop = firstRect.top - menuRect.top;
+      offsetFromTop = Math.max(0, offsetFromTop);
+      
+      // Calculate height based on visible menu section
+      const sectionHeight = menuSection.offsetHeight;
+      let height = Math.min(sectionHeight, 400);
+      
+      sidebar.style.marginTop = offsetFromTop + "px";
+      sidebar.style.height = height + "px";
+      
+      const scrollableContent = menuSection.scrollHeight;
+      const visibleContent = menuSection.clientHeight;
+      
+      if(scrollableContent > visibleContent) {
+        const thumbRatio = visibleContent / scrollableContent;
+        const thumbHeight = Math.max(30, height * thumbRatio);
+        sidebarThumb.style.height = thumbHeight + "px";
+      } else {
+        sidebarThumb.style.height = height + "px";
+      }
+    }
+  }
+
+  function updateScrollThumb(index, totalItems){
+    const menuSection = document.getElementById(currentMenu);
+    const sidebarThumb = document.getElementById("sidebar-thumb");
+    const sidebar = document.getElementById("sidebar");
+    
+    if(!sidebarThumb || !sidebar || !menuSection || totalItems <= 1) return;
+    
+    const scrollableContent = menuSection.scrollHeight;
+    const visibleContent = menuSection.clientHeight;
+    
+    if(scrollableContent > visibleContent) {
+      const scrollPercentage = menuSection.scrollTop / (scrollableContent - visibleContent);
+      const maxThumbScroll = sidebar.offsetHeight - sidebarThumb.offsetHeight;
+      const thumbPosition = scrollPercentage * maxThumbScroll;
+      sidebarThumb.style.top = Math.max(0, Math.min(maxThumbScroll, thumbPosition)) + "px";
+    } else {
+      sidebarThumb.style.top = "0px";
+    }
+  }
+
+  function scrollSelectedIntoView(index) {
+    const items = document.querySelectorAll(`#${currentMenu} .menu-item[data-id]`);
+    const menuSection = document.getElementById(currentMenu);
+    
+    if(items[index] && menuSection) {
+      items[index].scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest'
+      });
+      
+      setTimeout(() => {
+        const totalItems = items.length;
+        updateScrollThumb(index, totalItems);
+      }, 100);
+    }
+  }
+
+  function setMenu(id){
+    document.querySelectorAll(".menu-section").forEach(s=>s.classList.remove("active"));
+    const t=document.getElementById(id);
+    if(t){ 
+      t.classList.add("active"); 
+      currentMenu=id; 
+    }
+    setTimeout(updateSidebarHeight, 100);
+  }
+
+  function updateSelection(idx){
+    const items=document.querySelectorAll(`#${currentMenu} .menu-item[data-id]`);
+    if(items.length===0) return;
+    
+    items.forEach((it,i)=>it.classList.toggle("selected",i===idx));
+    
+    if(items[idx]) {
+      const itemText = items[idx].textContent.trim().replace(/›$/, '').trim();
+      document.getElementById("menu-header").textContent = itemText;
+      scrollSelectedIntoView(idx);
+    }
+    
+    const totalItems = items.length;
+    document.getElementById("menu-counter").textContent=(idx+1)+"/"+totalItems;
+    updateSidebarHeight();
+    updateScrollThumb(idx, totalItems);
+  }
+
+  window.addEventListener('load', function() {
+    setTimeout(updateSidebarHeight, 200);
+    
+    document.querySelectorAll('.menu-section').forEach(section => {
+      section.addEventListener('scroll', function() {
+        const items = document.querySelectorAll(`#${currentMenu} .menu-item[data-id]`);
+        updateScrollThumb(0, items.length);
+      });
+    });
+  });
+
+  window.addEventListener("message", function(event){
+    const d = event.data;
+    if(!d) return;
+
+    if(d.action==="show"){ 
+      document.getElementById("menu").style.display="flex"; 
+      setTimeout(updateSidebarHeight, 100);
+    }
+    if(d.action==="hide"){ 
+      document.getElementById("menu").style.display="none"; 
+    }
+    if(d.action==="set_invis"){
+      const on=!!d.data.on;
+      document.getElementById("invis-pill").classList.toggle("on",on);
+    }
+    if(d.action==="set_txids"){
+      const on=!!d.data.on;
+      document.getElementById("txids-pill").classList.toggle("on",on);
+    }
+    if(d.action==="set_noclip"){
+      const on=!!d.data.on;
+      document.getElementById("noclip-pill").classList.toggle("on",on);
+    }
+    if(d.action==="set_spectate"){
+      const on=!!d.data.on;
+      document.getElementById("spectate-pill").classList.toggle("on",on);
+    }
+    if(d.action==="set_godmode"){
+      const on=!!d.data.on;
+      document.getElementById("godmode-pill").classList.toggle("on",on);
+    }
+    if(d.action==="set_fastrun"){
+      const on=!!d.data.on;
+      document.getElementById("fastrun-pill").classList.toggle("on",on);
+    }
+    if(d.action==="set_superjump"){
+      const on=!!d.data.on;
+      document.getElementById("superjump-pill").classList.toggle("on",on);
+    }
+    if(d.action==="set_maxstamina"){
+      const on=!!d.data.on;
+      document.getElementById("maxstamina-pill").classList.toggle("on",on);
+    }
+    if(d.action==="set_noragdoll"){
+      const on=!!d.data.on;
+      document.getElementById("noragdoll-pill").classList.toggle("on",on);
+    }
+    if(d.action==="set_tazeall"){
+      const on=!!d.data.on;
+      document.getElementById("tazeall-pill").classList.toggle("on",on);
+    }
+    // Initial states handler
+    if(d.action==="set_initial_states"){
+      document.getElementById("invis-pill").classList.toggle("on",!!d.data.invis);
+      document.getElementById("noclip-pill").classList.toggle("on",!!d.data.noclip);
+      document.getElementById("godmode-pill").classList.toggle("on",!!d.data.godmode);
+      document.getElementById("fastrun-pill").classList.toggle("on",!!d.data.fastrun);
+      document.getElementById("superjump-pill").classList.toggle("on",!!d.data.superjump);
+      document.getElementById("maxstamina-pill").classList.toggle("on",!!d.data.maxstamina);
+      document.getElementById("noragdoll-pill").classList.toggle("on",!!d.data.noragdoll);
+      document.getElementById("txids-pill").classList.toggle("on",!!d.data.txids);
+      document.getElementById("spectate-pill").classList.toggle("on",!!d.data.spectate);
+      document.getElementById("tazeall-pill").classList.toggle("on",!!d.data.tazeall);
+    }
+    if(d.action==="submenu_open") {
+      setMenu(d.menu);
+    }
+    if(d.action==="highlight") {
+      updateSelection(d.index||0);
+    }
+    if(d.action==="update_players"){
+      const list=document.getElementById("players-list");
+      list.innerHTML="";
+      (d.players||[]).forEach((p)=>{
+        const item=document.createElement("div");
+        item.className="menu-item";
+        item.dataset.id="player_" + p.id;
+        item.dataset.playerId = p.id;
+        item.dataset.playerName = p.name;
+        item.dataset.playerDist = p.dist;
+        item.textContent=`${p.name} [${p.id}] - ${Math.floor(p.dist)}m`;
+        list.appendChild(item);
+      });
+      setTimeout(updateSidebarHeight, 100);
+    }
+    if(d.action==="update_weapons"){
+      const list=document.getElementById("weapons-list");
+      list.innerHTML="";
+      (d.weapons||[]).forEach((w)=>{
+        const item=document.createElement("div");
+        item.className="menu-item";
+        item.dataset.id=w.id;
+        if(w.category) {
+          item.dataset.category = w.category;
+        }
+        
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = w.name;
+        
+        item.appendChild(nameSpan);
+        
+        // Add cycling controls hint for category items
+        if(w.id.startsWith("cat_")) {
+          const controlsSpan = document.createElement("span");
+          controlsSpan.className = "weapon-controls";
+          controlsSpan.textContent = "E/Q to cycle • Enter to spawn";
+          item.appendChild(controlsSpan);
+        }
+        
+        list.appendChild(item);
+      });
+      setTimeout(updateSidebarHeight, 100);
+    }
+    if(d.action==="set_player_header"){
+      document.getElementById("player-header").textContent=`${d.name} [${d.id}] – ${Math.floor(d.dist)}m`;
+      window.currentPlayerId = d.id;
+    }
+  });
+})();
+</script>
+</body>
+</html>
